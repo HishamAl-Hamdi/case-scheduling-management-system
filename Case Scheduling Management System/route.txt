@@ -1,0 +1,86 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HearingController;
+
+// Route::get('/', function () {
+//     return view('dashboard');
+// });
+
+
+Route::middleware([\App\Http\Middleware\SecureMiddleware::class])->group(function () {
+    // POST search endpoint to avoid exposing search terms in the query string
+    Route::post('hearings/search', [HearingController::class, 'search'])
+        ->name('hearings.search')
+        ->middleware('throttle:10,1');
+
+    // POST clear filters endpoint
+    Route::post('hearings/filters/clear', [HearingController::class, 'clearFilters'])
+        ->name('hearings.filters.clear')
+        ->middleware('throttle:10,1');
+
+    // Protect store with throttle to prevent abuse
+    Route::post('hearings', [HearingController::class, 'store'])
+        ->name('hearings.store')
+        ->middleware('throttle:5,1');
+
+    // Other resource routes (exclude store since defined above)
+    Route::resource('hearings', HearingController::class)->only(['index','show','edit','update','destroy']);
+});
+
+
+//use Illuminate\Support\Facades\Route;
+// use App\Http\Controllers\CaseController;
+// use App\Http\Controllers\CourtRoomController; // ✅ Add this line
+
+// // Cases routes
+// Route::get('/', [CaseController::class, 'index']); // Homepage shows cases
+// Route::resource('cases', CaseController::class);   // Full CRUD for cases
+
+// // Courtrooms routes
+// //Route::resource('rooms', CourtRoomController::class); // Full CRUD for courtrooms
+
+
+// Route::resource('rooms', CourtRoomController::class);
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CaseController;
+use App\Http\Controllers\CourtRoomController;
+
+// Default route (home) -> Dashboard
+Route::get('/', function () {
+    return view('dashboard');
+})->name('dashboard');
+
+// Cases Routes
+Route::resource('cases', App\Http\Controllers\CaseController::class);
+
+// Rooms Routes
+//Route::resource('rooms', App\Http\Controllers\CourtRoomController::class);
+
+
+Route::get('/courtrooms', [CourtRoomController::class, 'index'])->name('courtrooms.index');
+// Provide a named 'create' route for courtrooms. Redirect to the index where users can add a room.
+Route::get('/courtrooms/create', function () {
+    return redirect()->route('courtrooms.index');
+})->name('courtrooms.create');
+Route::post('/courtrooms', [CourtRoomController::class, 'store'])->name('courtrooms.store');
+Route::get('/courtrooms/{room}', [CourtRoomController::class, 'show'])->name('courtrooms.show');
+Route::put('/courtrooms/{room}', [CourtRoomController::class, 'update'])->name('courtrooms.update');
+Route::delete('/courtrooms/{room}', [CourtRoomController::class, 'destroy'])->name('courtrooms.destroy');
+
+// POST search endpoints for cases and courtrooms (store filters in session, throttle to avoid abuse)
+Route::post('cases/search', [App\Http\Controllers\CaseController::class, 'search'])
+    ->name('cases.search')
+    ->middleware('throttle:10,1');
+
+Route::post('cases/filters/clear', [App\Http\Controllers\CaseController::class, 'clearFilters'])
+    ->name('cases.filters.clear')
+    ->middleware('throttle:10,1');
+
+Route::post('courtrooms/search', [CourtRoomController::class, 'search'])
+    ->name('courtrooms.search')
+    ->middleware('throttle:10,1');
+
+Route::post('courtrooms/filters/clear', [CourtRoomController::class, 'clearFilters'])
+    ->name('courtrooms.filters.clear')
+    ->middleware('throttle:10,1');
